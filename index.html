@@ -1,0 +1,320 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#050A12" />
+  <title>赛博鱼缸 · Cyber Aquarium</title>
+  <link rel="manifest" href="manifest.json" />
+  <link rel="icon" href="icons/icon.svg" type="image/svg+xml" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <!-- 背景层：暗色渐变 + 细网格 + 水下光斑 + 扫描线 -->
+  <div class="bg" aria-hidden="true">
+    <div class="bg-grid"></div>
+    <div class="bg-blob blob-a"></div>
+    <div class="bg-blob blob-b"></div>
+    <div class="bg-blob blob-c"></div>
+    <div class="bg-scan"></div>
+  </div>
+
+  <!-- ============ 引导页（未连接时） ============ -->
+  <div id="onboarding" class="onboarding">
+    <div class="onb-head">
+      <div class="onb-logo">🐟</div>
+      <h1>赛博鱼缸</h1>
+      <p class="tech-label">CYBER AQUARIUM</p>
+      <p class="onb-sub">蓝牙直连设备 · 无需路由器</p>
+    </div>
+
+    <div class="onb-step" id="onbStep1">
+      <div class="radar" id="radar">
+        <span class="ring r1"></span><span class="ring r2"></span><span class="ring r3"></span>
+        <span class="radar-core">📶</span>
+      </div>
+      <p class="onb-hint" id="onbHint">点下方按钮开始寻找你的鱼缸</p>
+      <button class="btn btn-primary btn-lg" id="scanBtn">扫描并连接设备</button>
+      <p class="perm-note">首次连接会请求蓝牙权限，请选择「CyberAquarium」</p>
+    </div>
+
+    <div class="onb-step hidden" id="onbStep2">
+      <div class="steps-card glass">
+        <div class="step-row" data-step="1"><span class="step-ico" id="stepIco1">○</span><span>选择设备 CyberAquarium</span></div>
+        <div class="step-row" data-step="2"><span class="step-ico" id="stepIco2">○</span><span>建立 GATT 连接</span></div>
+        <div class="step-row" data-step="3"><span class="step-ico" id="stepIco3">○</span><span>订阅状态通知</span></div>
+      </div>
+      <p class="onb-hint" id="onbStep2Hint">正在连接…</p>
+      <button class="btn btn-ghost hidden" id="onbRetryBtn">重新扫描</button>
+    </div>
+  </div>
+
+  <!-- ============ 主应用 ============ -->
+  <div id="app" class="app hidden">
+    <!-- 顶部状态条 -->
+    <header class="status-bar" id="statusBar">
+      <div class="sb-left">
+        <span class="sb-dot" id="sbDot"></span>
+        <div>
+          <div class="sb-name" id="sbName">赛博鱼缸</div>
+          <div class="sb-sub" id="sbSub">CyberAquarium · v1.5.0</div>
+        </div>
+      </div>
+      <div class="sb-right">
+        <span class="sb-chip" id="sbBle" title="蓝牙">BT</span>
+        <span class="sb-chip" id="sbWifi" title="WiFi">WiFi</span>
+        <span class="sb-batt">🔋<span id="sbBatt">--</span>%</span>
+      </div>
+    </header>
+
+    <!-- 离线横幅 -->
+    <div class="offline-banner hidden" id="offlineBanner">
+      <span class="ob-ico">⚠</span>
+      <span class="ob-text" id="obText">设备已离线</span>
+      <button class="ob-btn" id="obReconnect">重连</button>
+    </div>
+
+    <main class="pages" id="pages">
+
+      <!-- ================= 首页 Dashboard ================= -->
+      <section class="tab" id="tab-home">
+        <div class="card preview-card" id="previewCard">
+          <div class="preview-frame" id="previewFrame">
+            <canvas id="previewCanvas" width="128" height="128"></canvas>
+            <div class="preview-overlay">
+              <span class="live-pill" id="livePill"><i></i><span id="liveText">LIVE</span></span>
+              <button class="zoom-btn" id="zoomBtn" aria-label="放大预览">⤢</button>
+            </div>
+          </div>
+          <div class="preview-meta">
+            <span class="scene-name" id="pvScene">深海静默</span>
+            <span class="pv-params" id="pvParams">灯 80% · 6 条鱼</span>
+          </div>
+        </div>
+
+        <div class="quick-grid">
+          <button class="card quick-card" id="qLight">
+            <span class="q-ico">💡</span>
+            <span class="q-title">灯光</span>
+            <span class="q-value" id="qLightVal">暖白 · 80%</span>
+          </button>
+          <button class="card quick-card" id="qFeed">
+            <span class="q-ico">🍤</span>
+            <span class="q-title">喂食</span>
+            <span class="q-value">撒 5 粒</span>
+          </button>
+          <button class="card quick-card" id="qScene">
+            <span class="q-ico">🌌</span>
+            <span class="q-title">场景</span>
+            <span class="q-value" id="qSceneVal">深海静默</span>
+          </button>
+          <button class="card quick-card" id="qSensor">
+            <span class="q-ico">📡</span>
+            <span class="q-title">传感器</span>
+            <span class="q-value" id="qSensorVal">倾斜 —</span>
+          </button>
+        </div>
+
+        <div class="alert-banner hidden" id="bellyAlert"><span>⚠</span><span id="bellyText">有鱼吃撑翻肚了</span></div>
+
+        <div class="info-bar">
+          <span>信号 <b id="infoRssi">--</b></span>
+          <span>电量 <b>--</b></span>
+          <span>固件 <b id="infoVer">v1.5.0</b></span>
+        </div>
+      </section>
+
+      <!-- ================= 控制 Control ================= -->
+      <section class="tab hidden" id="tab-control">
+        <h2 class="page-title">控制</h2>
+
+        <div class="card">
+          <div class="card-head"><span class="card-title">灯光</span><span class="cmd-state" data-cmd="light"></span></div>
+          <div class="swatches" id="swatches"></div>
+          <div class="row">
+            <span class="row-label">亮度</span>
+            <input class="slider" id="brightSlider" type="range" min="0" max="100" step="1" value="80" />
+            <span class="row-val" id="brightVal">80%</span>
+          </div>
+          <div class="chips" id="lightModes">
+            <button class="chip" data-v="0">常亮</button>
+            <button class="chip" data-v="1">呼吸</button>
+            <button class="chip" data-v="2">流光</button>
+            <button class="chip" data-v="3">随鱼</button>
+            <button class="chip" data-v="4">关闭</button>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-head"><span class="card-title">动画</span><span class="cmd-state" data-cmd="anim"></span></div>
+          <div class="row">
+            <span class="row-label">速度</span>
+            <input class="slider" id="speedSlider" type="range" min="0.5" max="2" step="0.1" value="1" />
+            <span class="row-val" id="speedVal">1.0×</span>
+          </div>
+          <div class="row">
+            <span class="row-label">鱼群数量</span>
+            <span class="stepper">
+              <button class="step-btn" id="fishMinus">－</button>
+              <span class="row-val" id="fishVal">6 条</span>
+              <button class="step-btn" id="fishPlus">＋</button>
+            </span>
+          </div>
+          <div class="row">
+            <span class="row-label">气泡</span>
+            <label class="switch"><input type="checkbox" id="bubbleSw" checked /><span></span></label>
+          </div>
+          <div class="row">
+            <span class="row-label">水波</span>
+            <label class="switch"><input type="checkbox" id="waveSw" checked /><span></span></label>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-head"><span class="card-title">喂食</span><span class="cmd-state" data-cmd="feed"></span></div>
+          <button class="btn btn-danger btn-lg" id="feedBtn">🍤 撒鱼食 · 5 粒</button>
+        </div>
+      </section>
+
+      <!-- ================= 传感器 Sensor ================= -->
+      <section class="tab hidden" id="tab-sensor">
+        <h2 class="page-title">传感器 <span class="page-sub" id="sensorRate">10Hz</span></h2>
+
+        <div class="sensor-grid">
+          <div class="card sensor-card">
+            <div class="sc-title">加速度 <small>g</small></div>
+            <div class="axis"><span>X</span><b id="axVal">--</b><i class="arrow" id="axArrow"></i></div>
+            <div class="axis"><span>Y</span><b id="ayVal">--</b><i class="arrow" id="ayArrow"></i></div>
+            <div class="axis"><span>Z</span><b id="azVal">--</b><i class="arrow" id="azArrow"></i></div>
+          </div>
+          <div class="card sensor-card">
+            <div class="sc-title">陀螺仪 <small>°/s</small></div>
+            <div class="axis"><span>X</span><b id="gxVal">--</b><i class="arrow" id="gxArrow"></i></div>
+            <div class="axis"><span>Y</span><b id="gyVal">--</b><i class="arrow" id="gyArrow"></i></div>
+            <div class="axis"><span>Z</span><b id="gzVal">--</b><i class="arrow" id="gzArrow"></i></div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-head"><span class="card-title">姿态</span></div>
+          <div class="attitude-wrap">
+            <canvas id="levelCanvas" width="240" height="240" class="level-canvas"></canvas>
+            <div class="attitude-nums">
+              <div><span>俯仰</span><b id="pitchVal">--°</b></div>
+              <div><span>横滚</span><b id="rollVal">--°</b></div>
+              <div class="shake-row"><span>摇晃强度</span><b id="shakeVal">--</b></div>
+              <div class="shake-bar" id="shakeBar"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-head"><span class="card-title">校准</span></div>
+          <div class="calib-row">
+            <div>
+              <div class="calib-status" id="calibStatus">未校准</div>
+              <div class="calib-sub" id="calibSub">将鱼缸平放后开始校准</div>
+            </div>
+            <button class="btn btn-secondary btn-sm" id="calibBtn">开始校准</button>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-head"><span class="card-title">设置</span></div>
+          <div class="row">
+            <span class="row-label">摇晃灵敏度</span>
+            <input class="slider" id="sensSlider" type="range" min="0.2" max="0.8" step="0.05" value="0.4" />
+            <span class="row-val" id="sensVal">0.40 g</span>
+          </div>
+          <div class="group-label">手势映射</div>
+          <div class="row">
+            <span class="row-label">摇一摇 <small>→ 喂食</small></span>
+            <label class="switch"><input type="checkbox" id="gShake" checked /><span></span></label>
+          </div>
+          <div class="row">
+            <span class="row-label">倾斜 <small>→ 鱼群偏航</small></span>
+            <label class="switch"><input type="checkbox" id="gTilt" checked /><span></span></label>
+          </div>
+          <div class="row">
+            <span class="row-label">朝下 <small>→ 屏幕休眠</small></span>
+            <label class="switch"><input type="checkbox" id="gFace" checked /><span></span></label>
+          </div>
+        </div>
+      </section>
+
+      <!-- ================= 场景 Scene ================= -->
+      <section class="tab hidden" id="tab-scene">
+        <div class="page-head">
+          <h2 class="page-title">场景</h2>
+          <button class="btn btn-secondary btn-sm" id="addSceneBtn">＋ 自定义</button>
+        </div>
+        <div id="favSection" class="hidden">
+          <div class="group-label">★ 我的收藏</div>
+          <div class="scene-grid" id="favGrid"></div>
+        </div>
+        <div class="group-label">全部场景</div>
+        <div class="scene-grid" id="sceneGrid"></div>
+      </section>
+
+      <!-- ================= 设置 Settings ================= -->
+      <section class="tab hidden" id="tab-settings">
+        <h2 class="page-title">设置</h2>
+
+        <div class="group-label">连接</div>
+        <div class="conn-grid">
+          <button class="card conn-card" id="bleCard">
+            <span class="conn-ico">📶</span>
+            <span class="conn-title">BLE 蓝牙</span>
+            <span class="conn-sub" id="bleStateText">已连接</span>
+          </button>
+          <button class="card conn-card" id="wifiCard">
+            <span class="conn-ico">📡</span>
+            <span class="conn-title">WiFi 配网</span>
+            <span class="conn-sub" id="wifiStateText">未连接</span>
+          </button>
+        </div>
+
+        <div class="group-label">设备信息</div>
+        <div class="card list-card">
+          <div class="list-row"><span>设备名称</span><b>CyberAquarium</b></div>
+          <div class="list-row"><span>固件版本</span><b id="setVer">v1.5.0</b></div>
+          <div class="list-row"><span>硬件型号</span><b>ESP32-S3 + ST7735</b></div>
+          <div class="list-row"><span>IP 地址</span><b id="setIp">--</b></div>
+        </div>
+
+        <div class="group-label">固件更新</div>
+        <div class="card list-card">
+          <button class="list-row btn-row" id="otaRow"><span>检查更新</span><b id="otaText">当前 v1.5.0 ›</b></button>
+        </div>
+
+        <div class="group-label">调试</div>
+        <div class="card list-card">
+          <button class="list-row btn-row" id="logRow"><span>运行日志</span><b id="logCount">0 条 ›</b></button>
+        </div>
+
+        <div class="group-label">危险操作</div>
+        <div class="card danger-card">
+          <button class="list-row btn-row danger-row" id="factoryRow"><span>恢复出厂设置</span><b>›</b></button>
+        </div>
+      </section>
+    </main>
+
+    <!-- 底部导航 -->
+    <nav class="bottom-nav" id="bottomNav">
+      <button class="nav-item active" data-tab="home"><span class="ni-ico">🏠</span><span>首页</span></button>
+      <button class="nav-item" data-tab="control"><span class="ni-ico">🎛</span><span>控制</span></button>
+      <button class="nav-item" data-tab="sensor"><span class="ni-ico">📡</span><span>传感器</span></button>
+      <button class="nav-item" data-tab="scene"><span class="ni-ico">🌌</span><span>场景</span></button>
+      <button class="nav-item" data-tab="settings"><span class="ni-ico">⚙</span><span>设置</span></button>
+    </nav>
+  </div>
+
+  <!-- Toast -->
+  <div class="toast hidden" id="toast"></div>
+
+  <!-- 通用弹层容器 -->
+  <div id="modalRoot"></div>
+
+  <script src="app.js"></script>
+</body>
+</html>
