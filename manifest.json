@@ -1,0 +1,15 @@
+{
+  "name": "赛博鱼缸 Cyber Aquarium",
+  "short_name": "赛博鱼缸",
+  "description": "ESP32-S3 赛博鱼缸蓝牙控制 APP：预览、灯光、动画、喂食、场景、传感器、校准",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#050A12",
+  "theme_color": "#050A12",
+  "icons": [
+    { "src": "icons/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" },
+    { "src": "icons/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "maskable" }
+  ]
+}
